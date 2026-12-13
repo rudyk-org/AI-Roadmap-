@@ -1,0 +1,39 @@
+name: Commit conventions
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-commits:
+    name: conventional-commits
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out PR history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate PR title and commits
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$PR_TITLE" > "$work/message"
+          sh .githooks/commit-msg "$work/message"
+          git rev-list "$BASE_SHA..$HEAD_SHA" > "$work/commits"
+          while IFS= read -r sha; do
+            git show -s --format=%B "$sha" > "$work/message"
+            if ! sh .githooks/commit-msg "$work/message"; then
+              printf 'Invalid commit: %s\n' "$sha" >&2
+              exit 1
+            fi
+          done < "$work/commits"

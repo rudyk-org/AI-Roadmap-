@@ -1,0 +1,5 @@
+# Require review by the repository owner for all paths.
+* @alexander-rudyk
+
+# Keep CI, ownership rules, and repository automation owner-reviewed.
+/.github/ @alexander-rudyk

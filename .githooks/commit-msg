@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+# Validate the first line only; bodies and trailers may be multiline.
+subject=$(sed -n '1p' "$1")
+pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^[:space:]].*$'
+if ! printf '%s\n' "$subject" | LC_ALL=C grep -Eq "$pattern"; then
+    printf '%s\n' 'Invalid commit or PR title. Expected: type(scope): description' \
+        'Example: feat(power): add input protection circuit' >&2
+    exit 1
+fi
